@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧹 Chore Tracker</title>
+  <style>
+    /* ── Variables ───────────────────────────────────────────────────── */
+    :root {
+      --primary:       #00838f;
+      --primary-light: #4fb3bf;
+      --primary-dark:  #005662;
+      --accent:        #7b1fa2;
+      --accent-light:  #ae52d4;
+      --header-bg: linear-gradient(135deg, #004d5a 0%, #3d0058 100%);
+      --bg:            #eef5f6;
+      --card-bg:       #ffffff;
+      --text:          #1a2327;
+      --text-muted:    #546e7a;
+      --border:        #d8e8ea;
+      --bar-track:     #dde8ea;
+      --radius:        10px;
+      --shadow:        0 2px 8px rgba(0,0,0,0.08);
+      --shadow-hover:  0 4px 18px rgba(0,0,0,0.13);
+    }
+
+    /* ── Reset ───────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────────── */
+    header {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.25);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    header h1 span { color: var(--accent-light); }
+
+    #btn-add {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #btn-add:hover { background: var(--accent-light); }
+
+    /* ── Main layout ─────────────────────────────────────────────────── */
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* ── Toolbar ─────────────────────────────────────────────────────── */
+    #toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #toolbar label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #sort-select {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    #item-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Item cards ──────────────────────────────────────────────────── */
+    .item-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      padding: 16px 18px;
+      border-left: 5px solid #ccc;
+      transition: box-shadow 0.2s;
+    }
+    .item-card:hover { box-shadow: var(--shadow-hover); }
+
+    /* ── Card header row ─────────────────────────────────────────────── */
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+    }
+    .card-title:hover { color: var(--primary); }
+
+    .card-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-icon:hover { background: var(--bg); color: var(--text); }
+    .btn-icon.danger:hover {
+      background: #ffebee;
+      border-color: #ef9a9a;
+      color: #c62828;
+    }
+
+    /* ── Card meta ───────────────────────────────────────────────────── */
+    .card-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .card-notes {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+
+    /* ── Progress bar ────────────────────────────────────────────────── */
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      flex: 1;
+      background: var(--bar-track);
+      border-radius: 6px;
+      overflow: hidden;
+      height: 13px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.5s ease, background-color 0.5s ease;
+      min-width: 4px;
+    }
+
+    .bar-pct {
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 46px;
+      text-align: right;
+    }
+
+    /* ── Due line ────────────────────────────────────────────────────── */
+    .card-due {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .card-due.warn  { color: #e65100; font-weight: 600; }
+    .card-due.crit  { color: #b71c1c; font-weight: 700; }
+
+    /* ── Mark changed button ─────────────────────────────────────────── */
+    .btn-mark {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-mark:hover { background: var(--primary-dark); }
+
+    /* ── History panel ───────────────────────────────────────────────── */
+    .history-panel {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .history-panel.hidden { display: none; }
+
+    .history-panel table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .history-panel th {
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 3px 10px 5px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-panel td {
+      padding: 5px 10px 5px 0;
+      border-bottom: 1px solid #f0f5f6;
+      color: var(--text);
+      vertical-align: top;
+    }
+    .history-panel .gap-cell {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .no-history {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 6px 0;
+    }
+
+    /* ── Empty state ─────────────────────────────────────────────────── */
+    #empty-state {
+      text-align: center;
+      padding: 70px 20px;
+      color: var(--text-muted);
+    }
+    #empty-state h2 { font-size: 1.15rem; margin-bottom: 8px; color: var(--text); }
+    #empty-state p  { font-size: 0.9rem; }
+
+    /* ── Modal overlay ───────────────────────────────────────────────── */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    #modal-overlay.hidden { display: none; }
+
+    #modal-dialog {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 26px 24px 22px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.22);
+    }
+
+    #modal-dialog h2 {
+      font-size: 1.15rem;
+      margin-bottom: 20px;
+      color: var(--primary-dark);
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fff;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0,131,143,0.12);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn-cancel {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: background 0.15s;
+    }
+    .btn-cancel:hover { background: var(--bg); }
+
+    .btn-save {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-save:hover { background: var(--primary-dark); }
+
+    /* ── Responsive ──────────────────────────────────────────────────── */
+    @media (max-width: 500px) {
+      .form-row { grid-template-columns: 1fr; }
+      .card-actions { flex-wrap: wrap; }
+      header h1 { font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Chore <span>Tracker</span></h1>
+  <button id="btn-add" onclick="showModal()">+ Add Item</button>
+</header>
+
+<main>
+  <div id="toolbar">
+    <label>
+      Sort by:
+      <select id="sort-select" onchange="onSortChange()">
+        <option value="urgency">Most Urgent First</option>
+        <option value="name">Name (A–Z)</option>
+      </select>
+    </label>
+    <span id="item-count"></span>
+  </div>
+  <div id="items-list"></div>
+</main>
+
+<!-- Add / Edit Modal -->
+<div id="modal-overlay" class="hidden" onclick="if(event.target===this)closeModal()">
+  <div id="modal-dialog">
+    <h2 id="modal-title">Add Item</h2>
+    <form id="item-form" onsubmit="submitModal(event)">
+
+      <div class="form-group">
+        <label>Name *</label>
+        <input id="f-name" type="text" required placeholder="e.g. Brita Filter">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Interval (days) *</label>
+          <input id="f-interval" type="number" min="1" value="30" required>
+          <div class="form-hint">Expected change frequency</div>
+        </div>
+        <div class="form-group">
+          <label>Critical (days) *</label>
+          <input id="f-critical" type="number" min="1" value="60" required>
+          <div class="form-hint">Absolute maximum before red</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <input id="f-notes" type="text" placeholder="e.g. 16x25x1 MERV-8">
+      </div>
+
+      <div class="form-group">
+        <label>Last Changed (optional)</label>
+        <input id="f-last-changed" type="date">
+        <div class="form-hint">Leave blank if never changed</div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  /* ── State ─────────────────────────────────────────────────────────── */
+  let items   = [];
+  let sortBy  = 'urgency';
+  let editingId = null;
+
+  /* ── Color gradient ─────────────────────────────────────────────────
+     Continuous HSL interpolation — no discrete buckets.
+     ratio 0   → hue 120° (green)
+     ratio 0.75 → hue ~52° (yellow)
+     ratio 1.0  → hue ~30° (orange)
+     ratio 1.33+ → hue 0° (red)
+     Shorter-interval items shift colour faster per day because their
+     ratio changes by 1/interval per day (larger step for small intervals).
+  ─────────────────────────────────────────────────────────────────────── */
+  function ratioToColor(ratio) {
+    if (ratio === null || ratio === undefined) return 'hsl(0, 85%, 45%)';
+    const hue  = Math.max(0, 120 - ratio * 90);
+    const sat  = ratio >= 1 ? 85 : 72;
+    const lite = ratio >= 1 ? 42 : 44;
+    return `hsl(${hue.toFixed(1)}, ${sat}%, ${lite}%)`;
+  }
+
+  /* ── Date helpers ────────────────────────────────────────────────── */
+  function fmtDate(iso) {
+    if (!iso) return 'Never';
+    // Append T00:00:00 so JS parses as local time, avoiding UTC off-by-one
+    return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
+    });
+  }
+
+  function fmtDays(n) {
+    const abs = Math.abs(n);
+    return abs === 1 ? '1 day' : `${abs} days`;
+  }
+
+  /* ── HTML escaping ───────────────────────────────────────────────── */
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ── Render all cards ────────────────────────────────────────────── */
+  function renderItems() {
+    const list    = document.getElementById('items-list');
+    const countEl = document.getElementById('item-count');
+
+    let sorted = [...items];
+    if (sortBy === 'name') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      sorted.sort((a, b) => {
+        const ra = a.urgency_ratio !== null ? a.urgency_ratio : Infinity;
+        const rb = b.urgency_ratio !== null ? b.urgency_ratio : Infinity;
+        return rb - ra;
+      });
+    }
+
+    countEl.textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+
+    if (sorted.length === 0) {
+      list.innerHTML = `
+        <div id="empty-state">
+          <h2>Nothing tracked yet</h2>
+          <p>Click <strong>+ Add Item</strong> to get started.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = sorted.map(renderCard).join('');
+  }
+
+  /* ── Render one card ─────────────────────────────────────────────── */
+  function renderCard(item) {
+    const ratio    = item.urgency_ratio;
+    const color    = ratioToColor(ratio);
+    const barWidth = ratio !== null ? Math.min(ratio * 100, 200).toFixed(1) : 200;
+    const pct      = ratio !== null ? Math.round(ratio * 100) : '?';
+
+    // Due line text + CSS class
+    let dueLine = '', dueClass = '';
+    if (item.days_until_due === null) {
+      dueLine  = 'Never changed — needs attention';
+      dueClass = 'crit';
+    } else if (item.days_until_due > 0) {
+      dueLine = `Due in: ${fmtDays(item.days_until_due)}`;
+    } else if (item.days_until_due === 0) {
+      dueLine  = 'Due today';
+      dueClass = 'warn';
+    } else {
+      dueLine  = `${fmtDays(item.days_until_due)} past due`;
+      dueClass = item.state === 'critical' ? 'crit' : 'warn';
+    }
+
+    const metaSince = item.days_since_changed !== null
+      ? ` · ${fmtDays(item.days_since_changed)} ago`
+      : '';
+
+    const notesHtml = item.notes
+      ? `<div class="card-notes">${esc(item.notes)}</div>`
+      : '';
+
+    return `
+      <div class="item-card" style="border-left-color:${color}" id="card-${item.id}">
+        <div class="card-header">
+          <div class="card-title" onclick="toggleHistory(${item.id})" title="Show history">${esc(item.name)}</div>
+          <div class="card-actions">
+            <button class="btn-icon" onclick="showModal(${item.id})">✏️ Edit</button>
+            <button class="btn-icon danger" onclick="deleteItem(${item.id})">🗑️</button>
+            <button class="btn-icon" onclick="toggleHistory(${item.id})">📋</button>
+          </div>
+        </div>
+
+        <div class="card-meta">Last changed: ${fmtDate(item.last_changed)}${metaSince}</div>
+        ${notesHtml}
+
+        <div class="bar-row">
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${barWidth}%;background-color:${color}"></div>
+          </div>
+          <div class="bar-pct" style="color:${color}">${pct}%</div>
+        </div>
+
+        <div class="card-due ${dueClass}">${dueLine}</div>
+
+        <button class="btn-mark" onclick="markChanged(${item.id})">✓ Mark Changed Today</button>
+
+        <div class="history-panel hidden" id="history-${item.id}">
+          <div class="no-history">Loading…</div>
+        </div>
+      </div>`;
+  }
+
+  /* ── Fetch items from API ────────────────────────────────────────── */
+  async function fetchItems() {
+    try {
+      const res = await fetch('/api/items');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      items = await res.json();
+      renderItems();
+    } catch (e) {
+      console.error('Failed to load items:', e);
+    }
+  }
+
+  /* ── Sort control ───────────────────────────────────────────────── */
+  function onSortChange() {
+    sortBy = document.getElementById('sort-select').value;
+    renderItems();
+  }
+
+  /* ── Mark as changed ─────────────────────────────────────────────── */
+  async function markChanged(id) {
+    const item = items.find(i => i.id === id);
+    const name = item ? item.name : `Item #${id}`;
+    const note = window.prompt(
+      `Optional note for "${name}":\n(e.g. "bought 3-pack at Costco" — leave blank to skip)`
+    );
+    if (note === null) return; // user cancelled
+    const body = {};
+    if (note.trim()) body.note = note.trim();
+    try {
+      const res = await fetch(`/api/items/${id}/mark_changed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        fetchItems();
+      } else {
+        const err = await res.json();
+        alert('Error: ' + err.error);
+      }
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+
+  /* ── History panel ───────────────────────────────────────────────── */
+  async function toggleHistory(id) {
+    const panel = document.getElementById(`history-${id}`);
+    if (!panel) return;
+
+    if (!panel.classList.contains('hidden')) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    panel.innerHTML = '<div class="no-history">Loading…</div>';
+
+    try {
+      const res  = await fetch(`/api/items/${id}/history`);
+      const rows = await res.json();
+
+      if (rows.length === 0) {
+        panel.innerHTML = '<div class="no-history">No history yet.</div>';
+        return;
+      }
+
+      // Compute gap between consecutive changes (rows are newest-first)
+      const tableRows = rows.map((r, i) => {
+        const prev = rows[i + 1];
+        let gap = '—';
+        if (prev) {
+          const d1   = new Date(r.changed_date   + 'T00:00:00');
+          const d2   = new Date(prev.changed_date + 'T00:00:00');
+          const diff = Math.round((d1 - d2) / 86400000);
+          gap = `${diff}d`;
+        }
+        const noteCell = r.note ? esc(r.note) : '<span style="color:var(--text-muted)">—</span>';
+        return `<tr>
+          <td>${fmtDate(r.changed_date)}</td>
+          <td class="gap-cell">${gap}</td>
+          <td>${noteCell}</td>
+        </tr>`;
+      }).join('');
+
+      panel.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th title="Days since previous change">Gap</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>`;
+    } catch (e) {
+      panel.innerHTML = '<div class="no-history">Error loading history.</div>';
+    }
+  }
+
+  /* ── Add / Edit modal ────────────────────────────────────────────── */
+  function showModal(id = null) {
+    editingId = id;
+    document.getElementById('modal-title').textContent = id === null ? 'Add Item' : 'Edit Item';
+
+    if (id === null) {
+      document.getElementById('f-name').value         = '';
+      document.getElementById('f-interval').value     = 30;
+      document.getElementById('f-critical').value     = 60;
+      document.getElementById('f-notes').value        = '';
+      document.getElementById('f-last-changed').value = '';
+    } else {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('f-name').value         = item.name;
+      document.getElementById('f-interval').value     = item.interval_days;
+      document.getElementById('f-critical').value     = item.critical_days;
+      document.getElementById('f-notes').value        = item.notes || '';
+      document.getElementById('f-last-changed').value = item.last_changed || '';
+    }
+
+    document.getElementById('modal-overlay').classList.remove('hidden');
+    setTimeout(() => document.getElementById('f-name').focus(), 50);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.add('hidden');
+    editingId = null;
+  }
+
+  async function submitModal(event) {
+    event.preventDefault();
+    const body = {
+      name:          document.getElementById('f-name').value.trim(),
+      interval_days: parseInt(document.getElementById('f-interval').value, 10),
+      critical_days: parseInt(document.getElementById('f-critical').value, 10),
+      notes:         document.getElementById('f-notes').value.trim() || null,
+      last_changed:  document.getElementById('f-last-changed').value || null
+    };
+
+    const url    = editingId === null ? '/api/items' : `/api/items/${editingId}`;
+    const method = editingId === null ? 'POST' : 'PUT';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        closeModal();
+        fetchItems();
+      } else {
+        const err = await res.json();
+        alert('Error: ' + err.error);
+      }
+    } catch (e) {
+      alert('Error saving: ' + e.message);
+    }
+  }
+
+  /* ── Delete ──────────────────────────────────────────────────────── */
+  async function deleteItem(id) {
+    const item = items.find(i => i.id === id);
+    const name = item ? item.name : `Item #${id}`;
+    if (!confirm(`Delete "${name}" and all its history?\nThis cannot be undone.`)) return;
+    try {
+      const res = await fetch(`/api/items/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        fetchItems();
+      } else {
+        const err = await res.json();
+        alert('Error: ' + err.error);
+      }
+    } catch (e) {
+      alert('Error deleting: ' + e.message);
+    }
+  }
+
+  /* ── Init ────────────────────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', fetchItems);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>

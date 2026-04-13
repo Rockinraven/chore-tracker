@@ -1,0 +1,15 @@
+[Unit]
+Description=Chore Tracker Web App
+After=network.target
+
+[Service]
+Type=simple
+User=msrav
+WorkingDirectory=/opt/chore-tracker
+ExecStart=/opt/chore-tracker/venv/bin/python app.py
+Restart=always
+RestartSec=5
+Environment=FLASK_DEBUG=0
+
+[Install]
+WantedBy=multi-user.target
